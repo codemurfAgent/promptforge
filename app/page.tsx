@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { supabase, Prompt } from '@/lib/supabase'
+import { getPrompts, initializePrompts, type Prompt } from '@/lib/localStorage'
 import Link from 'next/link'
 
 const categories = ['All', 'Coding', 'Writing', 'Art', 'Business']
@@ -13,6 +13,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    initializePrompts()
     fetchPrompts()
   }, [])
 
@@ -24,16 +25,10 @@ export default function Home() {
     }
   }, [selectedCategory, prompts])
 
-  const fetchPrompts = async () => {
-    const { data, error } = await supabase
-      .from('prompts')
-      .select('*')
-      .order('created_at', { ascending: false })
-
-    if (!error && data) {
-      setPrompts(data)
-      setFilteredPrompts(data)
-    }
+  const fetchPrompts = () => {
+    const data = getPrompts()
+    setPrompts(data)
+    setFilteredPrompts(data)
     setLoading(false)
   }
 
@@ -58,7 +53,7 @@ export default function Home() {
             Buy & Sell Powerful AI Prompts
           </h2>
           <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-            Stop wasting hours crafting prompts. Get proven prompts for ChatGPT, Midjourney, 
+            Stop wasting hours crafting prompts. Get proven prompts for ChatGPT, Midjourney,
             coding, writing, and more.
           </p>
         </div>

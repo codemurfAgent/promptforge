@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { supabase, Prompt } from '@/lib/supabase'
+import { getPrompt, type Prompt } from '@/lib/localStorage'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 
@@ -10,52 +10,31 @@ export default function PromptDetailPage() {
   const [prompt, setPrompt] = useState<Prompt | null>(null)
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
-  const [purchasing, setPurchasing] = useState(false)
 
   useEffect(() => {
     fetchPrompt()
   }, [params.id])
 
-  const fetchPrompt = async () => {
-    const { data, error } = await supabase
-      .from('prompts')
-      .select('*')
-      .eq('id', params.id)
-      .single()
-
-    if (!error && data) {
+  const fetchPrompt = () => {
+    const data = getPrompt(params.id as string)
+    if (data) {
       setPrompt(data)
     }
     setLoading(false)
   }
 
-  const handlePurchase = async () => {
-    if (!email || !prompt) return
-
-    setPurchasing(true)
-    try {
-      const response = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          promptId: prompt.id,
-          buyerEmail: email,
-        }),
-      })
-
-      const data = await response.json()
-      
-      if (data.url) {
-        window.location.href = data.url
-      } else {
-        alert('Failed to create checkout session')
-      }
-    } catch (error) {
-      console.error('Purchase error:', error)
-      alert('Failed to process purchase')
-    } finally {
-      setPurchasing(false)
+  const handlePurchase = () => {
+    if (!email || !prompt) {
+      alert('Please enter your email')
+      return
     }
+
+    // Redirect to PayPal
+    const paypalUrl = `https://paypal.me/codemurfagent/${prompt.price}`
+    window.open(paypalUrl, '_blank')
+
+    // Show success message
+    alert(`Thank you! After payment, email us at devin@promptforge.io with your PayPal email and we'll send the full prompt to ${email}`)
   }
 
   if (loading) {
@@ -107,7 +86,7 @@ export default function PromptDetailPage() {
             <h1 className="text-4xl font-bold text-gray-900 mb-4">
               {prompt.title}
             </h1>
-            
+
             <p className="text-lg text-gray-600 mb-6">
               {prompt.description}
             </p>
@@ -157,18 +136,13 @@ export default function PromptDetailPage() {
 
             <button
               onClick={handlePurchase}
-              disabled={!email || purchasing}
-              className={`w-full py-4 rounded-lg font-semibold text-white transition ${
-                email && !purchasing
-                  ? 'bg-purple-600 hover:bg-purple-700'
-                  : 'bg-gray-400 cursor-not-allowed'
-              }`}
+              className="w-full py-4 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition"
             >
-              {purchasing ? 'Processing...' : `Buy Now - $${prompt.price}`}
+              Buy Now - ${prompt.price} (PayPal)
             </button>
 
             <div className="text-center text-sm text-gray-500">
-              <p>🔒 Secure payment via Stripe</p>
+              <p>🔒 Secure payment via PayPal</p>
               <p>Instant delivery to your email</p>
             </div>
           </div>
